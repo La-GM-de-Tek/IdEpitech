@@ -5,6 +5,7 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 COPY . .
+ADD https://github.com/La-GM-de-Tek/IdEpitech-projects.git#main src/projects
 RUN npm run build
 
 EXPOSE 3000

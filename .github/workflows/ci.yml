@@ -20,6 +20,9 @@ jobs:
         with:
           submodules: true
 
+      - name: Use the latest projects
+        run: git submodule update --remote src/projects
+
       - uses: actions/setup-node@v5
         with:
           node-version: 22
@@ -78,3 +81,12 @@ jobs:
 
       - name: Build
         run: go build ./...
+
+  docker:
+    name: Docker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build images
+        run: docker compose build
