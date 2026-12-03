@@ -94,6 +94,23 @@ func applyUserDelete(c *gin.Context, db *gorm.DB, user *User) bool {
 	return true
 }
 
+func applySubjectDelete(c *gin.Context, db *gorm.DB, subject *Subject) bool {
+	result := db.WithContext(c.Request.Context()).Delete(subject)
+	if result.Error != nil {
+		log.Printf("applySubjectDelete: subject %d: %v", subject.ID, result.Error)
+		respondError(c, http.StatusInternalServerError, "INTERNAL_ERROR", "internal error")
+		return false
+	}
+
+	if result.RowsAffected == 0 {
+		respondError(c, http.StatusNotFound, "NOT_FOUND", "subject not found")
+		return false
+	}
+
+	//TODO : delete subject pdf when pdf will be stored in the db
+	return true
+}
+
 func buildSubjectUpdates(c *gin.Context, req updateSubjectRequest) (map[string]any, bool) {
 	updates := map[string]any{}
 
