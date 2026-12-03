@@ -31,6 +31,15 @@ import {
   hintsFeuTricolore,
   stepsFeuTricolore,
 } from "../projects/feuTricolore/values";
+import SautLutinSubject from "../projects/sautLutin/sautLutin.pdf";
+import SautLutin from "../projects/sautLutin/sautLutin";
+import {
+  afterSautLutin,
+  beforeSautLutin,
+  explanationSautLutin,
+  hintsSautLutin,
+  stepsSautLutin,
+} from "../projects/sautLutin/values";
 import { stepsAppletonCalculator } from "../projects/appletonCalculator/values";
 import { checkAppleton } from "../projects/appletonCalculator/checks";
 
@@ -119,5 +128,20 @@ export const guidedProjects = [
     difficulty: DIFF[0],
     hasEnd: true,
     component: FeuTricolore,
+  },
+  {
+    id: "saut-lutin",
+    name: "Le Saut du Lutin",
+    language: "python",
+    description: "Codez votre propre jeu de plateformes de Noël.",
+    subject: SautLutinSubject,
+    beforeCode: beforeSautLutin,
+    afterCode: afterSautLutin,
+    explanation: explanationSautLutin,
+    hints: hintsSautLutin,
+    steps: stepsSautLutin,
+    difficulty: DIFF[0],
+    hasEnd: true,
+    component: SautLutin,
   },
 ];
