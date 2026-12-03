@@ -5,6 +5,7 @@ import (
 	"log"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -26,6 +27,43 @@ func getMe(c *gin.Context, db *gorm.DB, user *User, fields ...string) bool {
 		return false
 	}
 	return true
+}
+
+func getListUsers(c *gin.Context, db *gorm.DB, users *[]User, total *int64, q listUsersQuery) bool {
+	query := db.WithContext(c.Request.Context()).Model(&User{})
+	if q.Search != "" {
+		p := "%" + escapeLike(q.Search) + "%"
+		query = query.Where("username ILIKE ? OR mail ILIKE ?", p, p)
+	}
+	switch q.Role {
+	case roleAdmin:
+		query = query.Where("role = ?", roleAdmin)
+	case roleUser:
+		query = query.Where("role IS NULL OR role = ?", roleUser)
+	}
+	query = query.Session(&gorm.Session{})
+
+	if err := query.Count(total).Error; err != nil {
+		log.Printf("getListUsers: count: %v", err)
+		respondError(c, http.StatusInternalServerError, "INTERNAL_ERROR", "internal error")
+		return false
+	}
+
+	err := query.
+		Order(q.Sort + " " + q.Order).
+		Limit(q.Limit).
+		Offset((q.Page - 1) * q.Limit).
+		Find(users).Error
+	if err != nil {
+		log.Printf("getListUsers: select: %v", err)
+		respondError(c, http.StatusInternalServerError, "INTERNAL_ERROR", "internal error")
+		return false
+	}
+	return true
+}
+
+func escapeLike(s string) string {
+	return strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`).Replace(s)
 }
 
 func getSubject(c *gin.Context, db *gorm.DB, idOrSlug string, subject *Subject) bool {

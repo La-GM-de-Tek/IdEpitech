@@ -21,6 +21,13 @@ type pageQuery struct {
 	Limit int `form:"limit"`
 }
 
+type pageResponse[T any] struct {
+	Items []T   `json:"items"`
+	Total int64 `json:"total"`
+	Page  int   `json:"page"`
+	Limit int   `json:"limit"`
+}
+
 type sortQuery struct {
 	Sort  string `form:"sort"`
 	Order string `form:"order"`
