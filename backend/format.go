@@ -87,6 +87,14 @@ func formatMePasswordRequest(c *gin.Context, req *updateMePasswordRequest) bool 
 	return formatPassword(c, req.NewPassword)
 }
 
+func formatDeleteMeRequest(c *gin.Context, req *deleteMeRequest) bool {
+	if req.Password == "" {
+		respondError(c, http.StatusBadRequest, "VALIDATION_ERROR", "password is required")
+		return false
+	}
+	return true
+}
+
 func formatSubjectName(c *gin.Context, name string) (string, bool) {
 	result := strings.TrimSpace(name)
 	length := utf8.RuneCountInString(result)

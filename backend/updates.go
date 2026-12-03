@@ -46,8 +46,7 @@ func buildMeUpdates(c *gin.Context, req updateMeRequest) (map[string]any, bool) 
 }
 
 func buildMePasswordUpdates(c *gin.Context, req updateMePasswordRequest, currentHash string) (map[string]any, bool) {
-	if bcrypt.CompareHashAndPassword([]byte(currentHash), []byte(req.CurrentPassword)) != nil {
-		respondError(c, http.StatusUnauthorized, "UNAUTHORIZED", "current password is incorrect")
+	if !verifyPassword(c, currentHash, req.CurrentPassword) {
 		return nil, false
 	}
 
@@ -76,6 +75,22 @@ func applyUserUpdates(c *gin.Context, db *gorm.DB, user *User, updates map[strin
 		respondError(c, http.StatusInternalServerError, "INTERNAL_ERROR", "internal error")
 		return false
 	}
+	return true
+}
+
+func applyUserDelete(c *gin.Context, db *gorm.DB, user *User) bool {
+	result := db.WithContext(c.Request.Context()).Delete(user)
+	if result.Error != nil {
+		log.Printf("applyUserDelete: user %d: %v", user.ID, result.Error)
+		respondError(c, http.StatusInternalServerError, "INTERNAL_ERROR", "internal error")
+		return false
+	}
+
+	if result.RowsAffected == 0 {
+		respondError(c, http.StatusNotFound, "NOT_FOUND", "user not found")
+		return false
+	}
+
 	return true
 }
 

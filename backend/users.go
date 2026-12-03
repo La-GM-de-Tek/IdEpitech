@@ -100,8 +100,23 @@ func (app *App) handleDeleteMe(c *gin.Context) {
 	if !bindBody(c, &req) {
 		return
 	}
-	// TODO
-	respondNotImplemented(c)
+	if !formatDeleteMeRequest(c, &req) {
+		return
+	}
+
+	var user User
+	if !getMe(c, app.db, &user, "id", "password") {
+		return
+	}
+
+	if !verifyPassword(c, user.Password, req.Password) {
+		return
+	}
+	if !applyUserDelete(c, app.db, &user) {
+		return
+	}
+
+	c.Status(http.StatusNoContent)
 }
 
 func (app *App) handleListUsers(c *gin.Context) {
