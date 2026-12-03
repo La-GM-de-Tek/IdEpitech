@@ -110,8 +110,16 @@ func (app *App) handleDeleteSubject(c *gin.Context) {
 	if !bindURI(c, &uri) {
 		return
 	}
-	// TODO
-	respondNotImplemented(c)
+
+	var subject Subject
+	if !getSubject(c, app.db, uri.ID, &subject) {
+		return
+	}
+	if !applySubjectDelete(c, app.db, &subject) {
+		return
+	}
+
+	c.Status(http.StatusNoContent)
 }
 
 func (app *App) handleGetSubjectPdf(c *gin.Context) {

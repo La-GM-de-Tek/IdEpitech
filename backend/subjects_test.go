@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/gin-gonic/gin"
 )
@@ -316,5 +317,188 @@ func TestUpdateSubjectRejected(t *testing.T) {
 	app.db.First(&stored, subject.ID)
 	if stored.Name != subject.Name || stored.Slug != subject.Slug || stored.Difficulty != subject.Difficulty || stored.Langage != subject.Langage {
 		t.Errorf("subject changed by rejected requests: %+v", stored)
+	}
+}
+
+func countRows(t *testing.T, app *App, model any, column string, value uint) int64 {
+	t.Helper()
+	var count int64
+	if err := app.db.Model(model).Where(column+" = ?", value).Count(&count).Error; err != nil {
+		t.Fatalf("count %T: %v", model, err)
+	}
+	return count
+}
+
+func TestDeleteSubjectByIDAndSlug(t *testing.T) {
+	app, r, token, language, name := newSubjectTest(t)
+	byID := createTestSubject(t, r, token, language, name+"-id")
+	bySlug := createTestSubject(t, r, token, language, name+"-slug")
+
+	tests := []struct {
+		name    string
+		path    string
+		subject Subject
+	}{
+		{"by id", fmt.Sprintf("%s/%d", subjectsPath, byID.ID), byID},
+		{"by slug", subjectsPath + "/" + bySlug.Slug, bySlug},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			w := doRequest(t, r, http.MethodDelete, tt.path, token, nil)
+			assertStatus(t, w, http.StatusNoContent)
+			if w.Body.Len() != 0 {
+				t.Errorf("204 must have an empty body, got %q", w.Body.String())
+			}
+			if countRows(t, app, &Subject{}, "id", tt.subject.ID) != 0 {
+				t.Error("subject still exists after deletion")
+			}
+		})
+	}
+}
+
+func TestDeleteSubjectCascades(t *testing.T) {
+	app, r, token, language, name := newSubjectTest(t)
+	user, _ := createTestUser(t, app, "user-password")
+	subject := createTestSubject(t, r, token, language, name)
+
+	step := Step{SubjectID: subject.ID, Title: "First"}
+	session := Session{Nom: name, Date: time.Now(), Campus: "Lyon", SubjectID: subject.ID, Token: int(subject.ID)}
+	if err := app.db.Create(&step).Error; err != nil {
+		t.Fatalf("create step: %v", err)
+	}
+	if err := app.db.Omit("Subject").Create(&session).Error; err != nil {
+		t.Fatalf("create session: %v", err)
+	}
+	stepLink := StepToUser{StepID: step.ID, UserID: user.ID, PassedAt: time.Now()}
+	if err := app.db.Omit("Step", "User").Create(&stepLink).Error; err != nil {
+		t.Fatalf("create step link: %v", err)
+	}
+	subjectLink := SubjectToUser{SubjectID: subject.ID, UserID: user.ID}
+	if err := app.db.Omit("Subject", "User").Create(&subjectLink).Error; err != nil {
+		t.Fatalf("create subject link: %v", err)
+	}
+	sessionLink := SessionToUser{SessionID: session.ID, UserID: user.ID}
+	if err := app.db.Omit("Session", "User").Create(&sessionLink).Error; err != nil {
+		t.Fatalf("create session link: %v", err)
+	}
+
+	w := doRequest(t, r, http.MethodDelete, fmt.Sprintf("%s/%d", subjectsPath, subject.ID), token, nil)
+	assertStatus(t, w, http.StatusNoContent)
+
+	tests := []struct {
+		name  string
+		model any
+		id    uint
+		want  int64
+	}{
+		{"step", &Step{}, step.ID, 0},
+		{"StepToUser", &StepToUser{}, stepLink.ID, 0},
+		{"SubjectToUser", &SubjectToUser{}, subjectLink.ID, 0},
+		{"session", &Session{}, session.ID, 0},
+		{"SessionToUser", &SessionToUser{}, sessionLink.ID, 0},
+		{"user is kept", &User{}, user.ID, 1},
+		{"language is kept", &Language{}, language.ID, 1},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := countRows(t, app, tt.model, "id", tt.id); got != tt.want {
+				t.Errorf("%d rows after deletion, want %d", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestDeleteSubjectOnlyDeletesTarget(t *testing.T) {
+	app, r, token, language, name := newSubjectTest(t)
+	subject := createTestSubject(t, r, token, language, name)
+	other := createTestSubject(t, r, token, language, name+"-other")
+	if err := app.db.Create(&Step{SubjectID: other.ID, Title: "First"}).Error; err != nil {
+		t.Fatalf("create step: %v", err)
+	}
+
+	w := doRequest(t, r, http.MethodDelete, fmt.Sprintf("%s/%d", subjectsPath, subject.ID), token, nil)
+	assertStatus(t, w, http.StatusNoContent)
+
+	if countRows(t, app, &Subject{}, "id", other.ID) != 1 {
+		t.Error("another subject was deleted")
+	}
+	if countRows(t, app, &Step{}, "subject_id", other.ID) != 1 {
+		t.Error("a step of another subject was deleted")
+	}
+}
+
+func TestDeleteSubjectTwice(t *testing.T) {
+	_, r, token, language, name := newSubjectTest(t)
+	subject := createTestSubject(t, r, token, language, name)
+	path := fmt.Sprintf("%s/%d", subjectsPath, subject.ID)
+
+	assertStatus(t, doRequest(t, r, http.MethodDelete, path, token, nil), http.StatusNoContent)
+
+	w := doRequest(t, r, http.MethodDelete, path, token, nil)
+	assertStatus(t, w, http.StatusNotFound)
+	if code := errorCode(t, w); code != "NOT_FOUND" {
+		t.Errorf("error code = %q, want NOT_FOUND", code)
+	}
+}
+
+func TestDeleteSubjectThenSlugIsReusable(t *testing.T) {
+	_, r, token, language, name := newSubjectTest(t)
+	subject := createTestSubject(t, r, token, language, name)
+
+	w := doRequest(t, r, http.MethodDelete, subjectsPath+"/"+subject.Slug, token, nil)
+	assertStatus(t, w, http.StatusNoContent)
+
+	if again := createTestSubject(t, r, token, language, name); again.Slug != subject.Slug {
+		t.Errorf("slug = %q, want %q", again.Slug, subject.Slug)
+	}
+}
+
+func TestDeleteSubjectRejected(t *testing.T) {
+	app, r, token, language, name := newSubjectTest(t)
+	subject := createTestSubject(t, r, token, language, name)
+
+	tests := []struct {
+		name string
+		path string
+	}{
+		{"unknown id", subjectsPath + "/999999999"},
+		{"id zero", subjectsPath + "/0"},
+		{"negative id", fmt.Sprintf("%s/-%d", subjectsPath, subject.ID)},
+		{"unknown slug", subjectsPath + "/" + name + "-missing"},
+		{"slug prefix", subjectsPath + "/" + name[:len(name)-1]},
+		{"SQL wildcard", subjectsPath + "/%25"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			w := doRequest(t, r, http.MethodDelete, tt.path, token, nil)
+			assertStatus(t, w, http.StatusNotFound)
+			if code := errorCode(t, w); code != "NOT_FOUND" {
+				t.Errorf("error code = %q, want NOT_FOUND", code)
+			}
+		})
+	}
+
+	if countRows(t, app, &Subject{}, "id", subject.ID) != 1 {
+		t.Error("subject deleted by rejected requests")
+	}
+}
+
+func TestDeleteSubjectRequiresAdmin(t *testing.T) {
+	app, r, adminToken, language, name := newSubjectTest(t)
+	_, userToken := createTestUser(t, app, "user-password")
+	subject := createTestSubject(t, r, adminToken, language, name)
+	path := fmt.Sprintf("%s/%d", subjectsPath, subject.ID)
+
+	w := doRequest(t, r, http.MethodDelete, path, userToken, nil)
+	assertStatus(t, w, http.StatusForbidden)
+
+	w = doRequest(t, r, http.MethodDelete, path, "", nil)
+	assertStatus(t, w, http.StatusUnauthorized)
+
+	if countRows(t, app, &Subject{}, "id", subject.ID) != 1 {
+		t.Error("subject deleted without admin rights")
 	}
 }
