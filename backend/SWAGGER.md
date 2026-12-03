@@ -321,7 +321,9 @@ Supprime le compte et ses lignes dans `SubjectToUser`, `StepToUser`, `SuccessToU
 | ---------- | ---- | ------ | :----: | ------------------------ |
 | `password` | body | string |   ✅   | Confirmation de sécurité |
 
-**204**. Erreurs : `401`.
+Le mot de passe n'est comparé qu'au hash stocké : les règles de longueur de l'inscription ne s'appliquent pas ici. Le JWT reste valide jusqu'à son expiration, mais toute route authentifiée répond ensuite `404` : le client doit l'effacer.
+
+**204**. Erreurs : `400` (body invalide ou `password` manquant), `401` (token absent ou invalide, mot de passe faux), `404` (compte déjà supprimé).
 
 ### `GET /users/{id}` - 🔒 User
 
