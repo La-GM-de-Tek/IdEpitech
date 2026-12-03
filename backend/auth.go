@@ -18,6 +18,7 @@ const (
 	tokenTTL     = 24 * time.Hour
 	userIDCtxKey = "userID"
 	roleAdmin    = "admin"
+	roleUser     = "user"
 )
 
 type registerRequest struct {

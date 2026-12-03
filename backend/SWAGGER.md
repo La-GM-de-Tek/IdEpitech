@@ -346,7 +346,9 @@ Profil public d'un utilisateur.
 | `sort`    | query | string  |   ❌   | `id` ou `username` (défaut `id`) |
 | `order`   | query | string  |   ❌   | `asc` ou `desc` (défaut `asc`)   |
 
-**200** : liste paginée de `User`.
+`search` est une recherche partielle insensible à la casse (max 255 char), `%` et `_` y sont pris littéralement. `role=user` inclut les comptes sans rôle.
+
+**200** : `{ "items": User[], "total": integer, "page": integer, "limit": integer }`, où `total` compte tous les résultats du filtre, toutes pages confondues. Erreurs : `400`.
 
 ### `PATCH /users/{id}` - 🛡️ Admin
 

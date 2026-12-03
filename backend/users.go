@@ -124,8 +124,22 @@ func (app *App) handleListUsers(c *gin.Context) {
 	if !bindQuery(c, &query) {
 		return
 	}
-	// TODO
-	respondNotImplemented(c)
+	if !formatListUsersRequest(c, &query) {
+		return
+	}
+
+	users := []User{}
+	var total int64
+	if !getListUsers(c, app.db, &users, &total, query) {
+		return
+	}
+
+	c.JSON(http.StatusOK, pageResponse[User]{
+		Items: users,
+		Total: total,
+		Page:  query.Page,
+		Limit: query.Limit,
+	})
 }
 
 func (app *App) handleGetUser(c *gin.Context) {
