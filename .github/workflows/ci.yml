@@ -78,3 +78,21 @@ jobs:
 
       - name: Build
         run: go build ./...
+
+  docker:
+    name: Docker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check PROJECTS_REF matches the submodule commit
+        run: |
+          SUBMODULE=$(git rev-parse HEAD:frontend/src/projects)
+          DOCKERFILE=$(sed -n 's/^ARG PROJECTS_REF=//p' frontend/Dockerfile)
+          if [ "$SUBMODULE" != "$DOCKERFILE" ]; then
+            echo "::error file=frontend/Dockerfile::PROJECTS_REF is $DOCKERFILE but the submodule is at $SUBMODULE"
+            exit 1
+          fi
+
+      - name: Build images
+        run: docker compose build
