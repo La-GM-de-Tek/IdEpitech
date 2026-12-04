@@ -8,14 +8,19 @@ import { useHtmlLanguage, SAMPLE_HTML } from "../languages/html";
 import { useCLanguage, SAMPLE_C } from "../languages/c";
 import Hints from "../components/Hints";
 import StepTracker from "../components/StepTracker";
+import AdvancedTrackOffer from "../components/AdvancedTrackOffer";
 import Icon from "../components/Icon";
 import { completionMark } from "../completion";
 import { trackRun, trackTime } from "../activity";
 import { useStepProgress } from "../steps";
+import { ADVANCED_TRACK, takeStarterCode, useTrack } from "../tracks";
 import { Glossary } from "./Glossary";
 
 const STORAGE_KEY = "manta-code-";
 const TIME_TICK_SECONDS = 30;
+const OFFER_DELAY_MS = 900;
+
+const appendCode = (code, extra) => `${code.trimEnd()}\n\n\n${extra}`;
 
 function buildHtmlDocument({ html, css, javascript }) {
   const styleTag = css ? `\n<style>\n${css}\n</style>` : "";
@@ -65,7 +70,33 @@ export default function Sandbox({ project, onBack, onNext }) {
   );
   const [editorWidth, setEditorWidth] = useState(50);
   const [panel, setPanel] = useState(project.subject ? "subject" : "glossary");
-  const progress = useStepProgress(project);
+  const tracks = useTrack(project);
+  const view = tracks.view;
+  const progress = useStepProgress(view);
+  const [offerReady, setOfferReady] = useState(false);
+  useEffect(() => {
+    if (!tracks.offer) return undefined;
+    const timer = setTimeout(() => setOfferReady(true), OFFER_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [tracks.offer]);
+  const { dismissOffer, setTrack } = tracks;
+  const changeTrack = useCallback(
+    (next) => {
+      if (next === ADVANCED_TRACK) {
+        const starter = takeStarterCode(project);
+        if (starter) {
+          setFiles((prev) => ({
+            ...prev,
+            [language]: appendCode(prev[language] ?? "", starter),
+          }));
+        }
+        if (project.advanced?.subject) setPanel("subject");
+      }
+      dismissOffer();
+      setTrack(next);
+    },
+    [project, language, dismissOffer, setTrack],
+  );
   const [pickedStepId, setPickedStepId] = useState(null);
   const currentStepId = progress?.current?.id;
   useEffect(() => setPickedStepId(null), [currentStepId]);
@@ -116,11 +147,12 @@ export default function Sandbox({ project, onBack, onNext }) {
   }, [onNext, goNext]);
 
   const getActive = (language) => {
-    if (language == "html") return useHtmlLanguage({ onRequestPanel, project });
+    if (language == "html")
+      return useHtmlLanguage({ onRequestPanel, project: view });
     if (language == "python")
-      return usePythonLanguage({ onRequestPanel, project, onNext });
+      return usePythonLanguage({ onRequestPanel, project: view, onNext });
     if (language == "c")
-      return useCLanguage({ onRequestPanel, project, onNext });
+      return useCLanguage({ onRequestPanel, project: view, onNext });
     return "";
   };
 
@@ -227,15 +259,24 @@ export default function Sandbox({ project, onBack, onNext }) {
           className="split-handle hidden md:block"
         />
         <section className="flex min-h-0 min-w-0 flex-col md:flex-1">
-          {progress && (
+          {(progress || tracks.enabled) && (
             <StepTracker
               progress={progress}
               selected={shownStep}
               onSelect={setPickedStepId}
+              tracks={
+                tracks.enabled
+                  ? {
+                      track: tracks.track,
+                      unlocked: tracks.unlocked,
+                      onChange: changeTrack,
+                    }
+                  : null
+              }
             />
           )}
           <div className="tabs" role="tablist">
-            {project.subject && (
+            {view.subject && (
               <button
                 type="button"
                 role="tab"
@@ -268,7 +309,7 @@ export default function Sandbox({ project, onBack, onNext }) {
               {project.id === "fil-ariane" ? "LABYRINTHE" : "CONSOLE"}
             </button>
           </div>
-          {panel === "subject" && <Subject subject={project.subject} />}
+          {panel === "subject" && <Subject subject={view.subject} />}
           <div className={panel === "glossary" ? "contents" : "hidden"}>
             <Glossary embedded />
           </div>
@@ -276,10 +317,17 @@ export default function Sandbox({ project, onBack, onNext }) {
         </section>
       </main>
       <Hints
-        key={shownStep?.id}
-        project={project}
+        key={`${view.id}-${shownStep?.id}`}
+        project={view}
         step={shownStep ?? undefined}
       />
+      {tracks.offer && offerReady && (
+        <AdvancedTrackOffer
+          project={project}
+          onAccept={() => changeTrack(ADVANCED_TRACK)}
+          onClose={dismissOffer}
+        />
+      )}
     </div>
   );
 }
