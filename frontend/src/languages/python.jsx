@@ -4,6 +4,7 @@ import LearningConsole from "../components/LearningConsole";
 import { usePyodide } from "../usePyodide";
 import { saveCompletion } from "../completion";
 import { getStepProgress, stepName, validateSteps } from "../steps";
+import { hasAdvancedTrack, isTrackComplete } from "../tracks";
 
 function reportSteps(project, { passed, failed }, appendOutput) {
   let good = "";
@@ -19,7 +20,11 @@ function reportSteps(project, { passed, failed }, appendOutput) {
       step === lastBonus && gold ? " Vous décrochez la marque dorée !\n" : "\n";
   }
   if (passed.some((step) => !step.bonus) && getStepProgress(project).completed)
-    good += "Sujet validé ! Tu peux passer à la suite.\n";
+    good += project.parent
+      ? "Piste avancée validée, bravo !\n"
+      : "Sujet validé ! Tu peux passer à la suite.\n";
+  if (passed.length && hasAdvancedTrack(project) && isTrackComplete(project))
+    good += "Piste avancée débloquée : clique sur « Avancée », à côté des étapes.\n";
   if (!failed && passed.length === 0)
     good += "Toutes les étapes sont déjà validées.\n";
   if (failed?.bonus)

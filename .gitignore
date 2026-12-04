@@ -5,3 +5,4 @@ dist/
 .env
 backend/backend
 graphify-out/
+**/__pycache__/

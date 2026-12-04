@@ -1,6 +1,8 @@
 import { LANGUAGES } from "../projects";
 import Icon from "./Icon";
 import { getStepProgress } from "../steps";
+import { completionMark } from "../completion";
+import { advancedTrackId, hasAdvancedTrack } from "../tracks";
 
 export function LanguageTile({ lang, small = false }) {
   const isLetter = /^[A-Za-z]+$/.test(lang.icon);
@@ -19,6 +21,9 @@ export default function ProjectCard({ project, onOpen, ok }) {
   const lang = LANGUAGES[project.language];
   const gold = ok === "gold";
   const progress = project.hasEnd && !ok ? getStepProgress(project) : null;
+  const advanced = hasAdvancedTrack(project)
+    ? completionMark(advancedTrackId(project))
+    : false;
 
   return (
     <button
@@ -64,6 +69,19 @@ export default function ProjectCard({ project, onOpen, ok }) {
           ) : (
             <span className="badge badge--quiet" title="À faire">
               À faire
+            </span>
+          )}
+          {advanced && (
+            <span
+              className="badge"
+              style={{ "--tone": "var(--gold)" }}
+              title={
+                advanced === "gold"
+                  ? "Piste avancée terminée, avec tous ses bonus"
+                  : "Piste avancée terminée"
+              }
+            >
+              Avancée
             </span>
           )}
           <span className="badge" style={{ "--tone": lang.color }}>
