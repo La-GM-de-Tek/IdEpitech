@@ -32,6 +32,16 @@ type listUsersQuery struct {
 	Role   string `form:"role"`
 }
 
+type publicUser struct {
+	ID       uint    `json:"id"`
+	Username string  `json:"username"`
+	Image    *string `json:"image"`
+}
+
+func toPublicUser(u User) publicUser {
+	return publicUser{ID: u.ID, Username: u.Username, Image: u.Image}
+}
+
 type updateUserRequest struct {
 	Role     *string `json:"role"`
 	Username *string `json:"username"`
@@ -147,8 +157,22 @@ func (app *App) handleGetUser(c *gin.Context) {
 	if !bindURI(c, &uri) {
 		return
 	}
-	// TODO
-	respondNotImplemented(c)
+
+	var me User
+	if !getMe(c, app.db, &me, "id", "role") {
+		return
+	}
+
+	var user User
+	if !getUserById(c, app.db, &user, int(uri.ID)) {
+		return
+	}
+
+	if me.Role != nil && *me.Role == roleAdmin {
+		c.JSON(http.StatusOK, user)
+		return
+	}
+	c.JSON(http.StatusOK, toPublicUser(user))
 }
 
 func (app *App) handleUpdateUser(c *gin.Context) {

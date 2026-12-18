@@ -29,6 +29,20 @@ func getMe(c *gin.Context, db *gorm.DB, user *User, fields ...string) bool {
 	return true
 }
 
+func getUserById(c *gin.Context, db *gorm.DB, user *User, id int) bool {
+	err := db.WithContext(c.Request.Context()).First(user, id).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		respondError(c, http.StatusNotFound, "NOT_FOUND", "user not found")
+		return false
+	}
+	if err != nil {
+		log.Printf("getUserById: select: %v", err)
+		respondError(c, http.StatusInternalServerError, "INTERNAL_ERROR", "internal error")
+		return false
+	}
+	return true
+}
+
 func getListUsers(c *gin.Context, db *gorm.DB, users *[]User, total *int64, q listUsersQuery) bool {
 	query := db.WithContext(c.Request.Context()).Model(&User{})
 	if q.Search != "" {
