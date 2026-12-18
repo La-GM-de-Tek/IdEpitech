@@ -1,5 +1,6 @@
 import Icon from "./Icon";
 import Progress from "./Progress";
+import { ADVANCED_TRACK, MAIN_TRACK } from "../tracks";
 
 const agree = (step, word) => (step.bonus ? word : `${word}e`);
 
@@ -9,14 +10,48 @@ function stateLabel(step) {
   return "en cours";
 }
 
-export default function StepTracker({ progress, selected, onSelect }) {
+function TrackSwitch({ track, unlocked, onChange }) {
+  const pick = (next) => {
+    if (next === ADVANCED_TRACK && !unlocked) return;
+    if (next !== track) onChange(next);
+  };
+  return (
+    <div className="track-switch" role="group" aria-label="Piste du sujet">
+      <button
+        type="button"
+        aria-pressed={track === MAIN_TRACK}
+        onClick={() => pick(MAIN_TRACK)}
+      >
+        Principale
+      </button>
+      <button
+        type="button"
+        data-track={ADVANCED_TRACK}
+        aria-pressed={track === ADVANCED_TRACK}
+        aria-disabled={!unlocked}
+        title={
+          unlocked
+            ? "Piste avancée : un nouveau sujet et de nouvelles étapes, avec ton code"
+            : "Termine toutes les étapes et tous les bonus pour débloquer la piste avancée"
+        }
+        onClick={() => pick(ADVANCED_TRACK)}
+      >
+        {!unlocked && <Icon name="lock" size={11} />}
+        Avancée
+      </button>
+    </div>
+  );
+}
+
+export default function StepTracker({ progress, selected, onSelect, tracks }) {
   return (
     <div className="flex flex-none items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-3 py-2">
+      {tracks && <TrackSwitch {...tracks} />}
       <ol
-        className="flex min-w-0 items-center gap-1.5"
+        className="mr-auto flex min-w-0 items-center gap-1.5"
         aria-label="Étapes du sujet"
       >
-        {progress.steps.map((step) => {
+        {progress?.steps.map((step) => {
           const open = step.id === selected.id;
           const label = `${step.name} · ${step.title} (${stateLabel(step)})`;
           return (
@@ -47,13 +82,15 @@ export default function StepTracker({ progress, selected, onSelect }) {
           );
         })}
       </ol>
-      <span className="flex-none">
-        <Progress
-          done={progress.passedCount}
-          total={progress.steps.length}
-          tone={progress.gold ? "var(--gold)" : "var(--success)"}
-        />
-      </span>
+      {progress && (
+        <span className="flex-none">
+          <Progress
+            done={progress.passedCount}
+            total={progress.steps.length}
+            tone={progress.gold ? "var(--gold)" : "var(--success)"}
+          />
+        </span>
+      )}
     </div>
   );
 }
