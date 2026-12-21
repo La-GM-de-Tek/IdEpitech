@@ -7,9 +7,16 @@ const CHANGE_EVENT = "manta-steps-change";
 
 export const hasSteps = (project) => Boolean(project?.steps?.length);
 
+const bonusSteps = (steps) => steps.filter((step) => step.bonus);
+
+const allPassed = (steps, isPassed) =>
+  steps.length > 0 && steps.every(isPassed);
+
 export function stepName(project, step) {
-  if (step.bonus) return "Bonus";
-  return `Étape ${project.steps.indexOf(step) + 1}`;
+  if (!step.bonus) return `Étape ${project.steps.indexOf(step) + 1}`;
+  const bonuses = bonusSteps(project.steps);
+  if (bonuses.length < 2) return "Bonus";
+  return `Bonus ${bonuses.findIndex(({ id }) => id === step.id) + 1}`;
 }
 
 function legacyPassed(project) {
@@ -37,8 +44,11 @@ function writePassed(project, passed) {
   localStorage.setItem(STORAGE_KEY + project.id, JSON.stringify(passed));
   const required = project.steps.filter((step) => !step.bonus);
   if (required.every((step) => passed[step.id])) {
-    const bonus = project.steps.find((step) => step.bonus);
-    saveCompletion(project.id, Boolean(bonus && passed[bonus.id]));
+    const gold = allPassed(
+      bonusSteps(project.steps),
+      (step) => passed[step.id],
+    );
+    saveCompletion(project.id, gold);
   }
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
@@ -64,13 +74,12 @@ export function getStepProgress(project) {
     };
   });
   const required = steps.filter((step) => !step.bonus);
-  const bonus = steps.find((step) => step.bonus) ?? null;
   return {
     steps,
     current: steps.find((step) => step.state === "current") ?? null,
     passedCount: steps.filter((step) => step.state === "passed").length,
     completed: required.every((step) => step.state === "passed"),
-    gold: bonus?.state === "passed",
+    gold: allPassed(bonusSteps(steps), (step) => step.state === "passed"),
   };
 }
 

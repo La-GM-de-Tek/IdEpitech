@@ -4,20 +4,31 @@ import LearningConsole from "../components/LearningConsole";
 import { usePyodide } from "../usePyodide";
 import { saveCompletion } from "../completion";
 import { getStepProgress, stepName, validateSteps } from "../steps";
+import { hasAdvancedTrack, isTrackComplete } from "../tracks";
 
 function reportSteps(project, { passed, failed }, appendOutput) {
   let good = "";
+  const lastBonus = passed.findLast((step) => step.bonus);
+  const gold = Boolean(lastBonus) && getStepProgress(project).gold;
   for (const step of passed) {
-    good += step.bonus
-      ? `✨ Bonus validé : ${step.title}. Vous décrochez la marque dorée !\n`
-      : `✓ ${stepName(project, step)} validée : ${step.title}\n`;
+    if (!step.bonus) {
+      good += `✓ ${stepName(project, step)} validée : ${step.title}\n`;
+      continue;
+    }
+    good += `✨ ${stepName(project, step)} validé : ${step.title}.`;
+    good +=
+      step === lastBonus && gold ? " Vous décrochez la marque dorée !\n" : "\n";
   }
   if (passed.some((step) => !step.bonus) && getStepProgress(project).completed)
-    good += "Sujet validé ! Tu peux passer à la suite.\n";
+    good += project.parent
+      ? "Piste avancée validée, bravo !\n"
+      : "Sujet validé ! Tu peux passer à la suite.\n";
+  if (passed.length && hasAdvancedTrack(project) && isTrackComplete(project))
+    good += "Piste avancée débloquée : clique sur « Avancée », à côté des étapes.\n";
   if (!failed && passed.length === 0)
     good += "Toutes les étapes sont déjà validées.\n";
   if (failed?.bonus)
-    good += `Bonus (${failed.title}) : pas encore, il est facultatif.\n`;
+    good += `${stepName(project, failed)} (${failed.title}) : pas encore, il est facultatif.\n`;
   if (good) appendOutput({ stream: "result", text: `\n${good}` });
 
   if (failed && !failed.bonus) {
@@ -36,6 +47,7 @@ print("Hello Manta!\\nDiscover code with IDEpitech")
 export function usePythonLanguage({ onRequestPanel, project, onNext }) {
   const [lines, setLines] = useState([]);
   const [awaitingInput, setAwaitingInput] = useState(false);
+  const [ranCode, setRanCode] = useState(null);
   const stdoutRef = useRef("");
 
   const appendOutput = useCallback(({ stream, text }) => {
@@ -67,6 +79,7 @@ export function usePythonLanguage({ onRequestPanel, project, onNext }) {
       onRequestPanel?.();
 
       stdoutRef.current = "";
+      setRanCode(code);
       setLines((prev) => [
         ...prev,
         {
@@ -134,6 +147,7 @@ export function usePythonLanguage({ onRequestPanel, project, onNext }) {
           status={status}
           onClear={() => setLines([])}
           project={project}
+          code={ranCode}
         />
       );
     }
@@ -152,7 +166,7 @@ export function usePythonLanguage({ onRequestPanel, project, onNext }) {
     }
 
     return <Console {...consoleProps} />;
-  }, [project, lines, status, awaitingInput, submitInput, onNext]);
+  }, [project, lines, status, ranCode, awaitingInput, submitInput, onNext]);
 
   return { status, version, execute, renderPanel };
 }

@@ -31,6 +31,20 @@ import {
   hintsFeuTricolore,
   stepsFeuTricolore,
 } from "../projects/feuTricolore/values";
+import SautLutinSubject from "../projects/sautLutin/sautLutin.pdf";
+import SautLutinAvanceSubject from "../projects/sautLutin/sautLutinAvance.pdf";
+import SautLutin from "../projects/sautLutin/sautLutin";
+import {
+  afterSautLutin,
+  afterSautLutinAvance,
+  beforeSautLutin,
+  explanationSautLutin,
+  hintsSautLutin,
+  hintsSautLutinAvance,
+  starterSautLutinAvance,
+  stepsSautLutin,
+  stepsSautLutinAvance,
+} from "../projects/sautLutin/values";
 import { stepsAppletonCalculator } from "../projects/appletonCalculator/values";
 import { checkAppleton } from "../projects/appletonCalculator/checks";
 
@@ -119,5 +133,29 @@ export const guidedProjects = [
     difficulty: DIFF[0],
     hasEnd: true,
     component: FeuTricolore,
+  },
+  {
+    id: "saut-lutin",
+    name: "Le Saut du Lutin",
+    language: "python",
+    description: "Codez votre propre jeu de plateformes de Noël.",
+    subject: SautLutinSubject,
+    beforeCode: beforeSautLutin,
+    afterCode: afterSautLutin,
+    explanation: explanationSautLutin,
+    hints: hintsSautLutin,
+    steps: stepsSautLutin,
+    difficulty: DIFF[0],
+    hasEnd: true,
+    component: SautLutin,
+    advanced: {
+      subject: SautLutinAvanceSubject,
+      afterCode: afterSautLutinAvance,
+      starterCode: starterSautLutinAvance,
+      steps: stepsSautLutinAvance,
+      hints: hintsSautLutinAvance,
+      pitch:
+        "Tu veux aller plus loin ? La piste avancée t'attend : parade au bon moment, nouvelles branches codées avec des classes, et bonshommes de neige qui te lancent des boules.",
+    },
   },
 ];

@@ -249,11 +249,11 @@ Pour un non-admin, `expected` est remplacé par `"has_expected": true` ou `false
 
 Crée un compte et renvoie un JWT.
 
-| Paramètre  | Où   | Type   | Requis | Description                        |
-| ---------- | ---- | ------ | :----: | ---------------------------------- |
-| `username` | body | string |   ✅   | 3–32 caractères, unique            |
-| `mail`     | body | string |   ✅   | Adresse valide, unique             |
-| `password` | body | string |   ✅   | 8 caractères min, stocké en bcrypt |
+| Paramètre  | Où   | Type   | Requis | Description                         |
+| ---------- | ---- | ------ | :----: | ----------------------------------- |
+| `username` | body | string |   ✅   | 3–32 caractères, unique             |
+| `mail`     | body | string |   ✅   | Adresse valide, unique              |
+| `password` | body | string |   ✅   | 8 à 72 caractères, stocké en bcrypt |
 
 **201**
 
@@ -309,7 +309,7 @@ Tous les champs sont optionnels, au moins un est requis.
 | Paramètre          | Où   | Type   | Requis | Description |
 | ------------------ | ---- | ------ | :----: | ----------- |
 | `current_password` | body | string |   ✅   |             |
-| `new_password`     | body | string |   ✅   | 8 char min  |
+| `new_password`     | body | string |   ✅   | 8 à 72 char |
 
 **204**. Erreurs : `400`, `401` (mot de passe actuel faux).
 
@@ -321,7 +321,9 @@ Supprime le compte et ses lignes dans `SubjectToUser`, `StepToUser`, `SuccessToU
 | ---------- | ---- | ------ | :----: | ------------------------ |
 | `password` | body | string |   ✅   | Confirmation de sécurité |
 
-**204**. Erreurs : `401`.
+Le mot de passe n'est comparé qu'au hash stocké : les règles de longueur de l'inscription ne s'appliquent pas ici. Le JWT reste valide jusqu'à son expiration, mais toute route authentifiée répond ensuite `404` : le client doit l'effacer.
+
+**204**. Erreurs : `400` (body invalide ou `password` manquant), `401` (token absent ou invalide, mot de passe faux), `404` (compte déjà supprimé).
 
 ### `GET /users/{id}` - 🔒 User
 
@@ -344,7 +346,9 @@ Profil public d'un utilisateur.
 | `sort`    | query | string  |   ❌   | `id` ou `username` (défaut `id`) |
 | `order`   | query | string  |   ❌   | `asc` ou `desc` (défaut `asc`)   |
 
-**200** : liste paginée de `User`.
+`search` est une recherche partielle insensible à la casse (max 255 char), `%` et `_` y sont pris littéralement. `role=user` inclut les comptes sans rôle.
+
+**200** : `{ "items": User[], "total": integer, "page": integer, "limit": integer }`, où `total` compte tous les résultats du filtre, toutes pages confondues. Erreurs : `400`.
 
 ### `PATCH /users/{id}` - 🛡️ Admin
 
@@ -396,16 +400,16 @@ Un visiteur ne voit que les sujets publiés. Un admin voit tout et peut filtrer 
 
 Crée le sujet, éventuellement avec ses étapes en une seule requête.
 
-| Paramètre        | Où   | Type    | Requis | Description                                                           |
-| ---------------- | ---- | ------- | :----: | --------------------------------------------------------------------- |
-| `name`           | body | string  |   ✅   | Nom affiché (`Fil d'Ariane`)                                          |
-| `slug`           | body | string  |   ❌   | Unique, généré depuis `name` si absent                                |
-| `langage`        | body | integer |   ✅   | `id` d'un `Language`                                                  |
-| `description`    | body | string  |   ❌   |                                                                       |
-| `difficulty`     | body | integer |   ✅   | `0` à `3`                                                             |
-| `component_path` | body | string  |   ❌   | Clé d'un visualiseur existant du front                                |
-| `published`      | body | boolean |   ❌   | Défaut `false`                                                        |
-| `steps`          | body | array   |   ❌   | Liste de `Step` sans `id` ni `position` (l'ordre du tableau fait foi) |
+| Paramètre        | Où   | Type    | Requis | Description                                                                   |
+| ---------------- | ---- | ------- | :----: | ----------------------------------------------------------------------------- |
+| `name`           | body | string  |   ✅   | Nom affiché (`Fil d'Ariane`)                                                  |
+| `slug`           | body | string  |   ❌   | Unique, généré depuis `name` si absent, normalisé (`Mon Sujet` → `mon-sujet`) |
+| `langage`        | body | integer |   ✅   | `id` d'un `Language`                                                          |
+| `description`    | body | string  |   ❌   |                                                                               |
+| `difficulty`     | body | integer |   ✅   | `0` à `3`                                                                     |
+| `component_path` | body | string  |   ❌   | Clé d'un visualiseur existant du front                                        |
+| `published`      | body | boolean |   ❌   | Défaut `false`                                                                |
+| `steps`          | body | array   |   ❌   | Liste de `Step` sans `id` ni `position` (l'ordre du tableau fait foi)         |
 
 Le PDF s'envoie ensuite avec `PUT /subjects/{id}/pdf`.
 

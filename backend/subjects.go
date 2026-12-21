@@ -2,6 +2,7 @@ package main
 
 import (
 	"mime/multipart"
+	"net/http"
 
 	"github.com/gin-gonic/gin"
 )
@@ -46,44 +47,86 @@ type uploadPdfRequest struct {
 
 func (app *App) handleListSubjects(c *gin.Context) {
 	var query listSubjectsQuery
-	bindQuery(c, &query)
+	if !bindQuery(c, &query) {
+		return
+	}
 	// TODO
 	respondNotImplemented(c)
 }
 
 func (app *App) handleGetSubject(c *gin.Context) {
 	var uri subjectURI
-	bindURI(c, &uri)
+	if !bindURI(c, &uri) {
+		return
+	}
 	// TODO
 	respondNotImplemented(c)
 }
 
 func (app *App) handleCreateSubject(c *gin.Context) {
 	var req createSubjectRequest
-	bindBody(c, &req)
-	// TODO
-	respondNotImplemented(c)
+	if !bindBody(c, &req) {
+		return
+	}
+	if !formatCreateSubjectRequest(c, &req) {
+		return
+	}
+
+	subject := buildSubject(req)
+	if !createSubject(c, app.db, &subject, buildSteps(req.Steps)) {
+		return
+	}
+
+	c.JSON(http.StatusCreated, subject)
 }
 
 func (app *App) handleUpdateSubject(c *gin.Context) {
 	var uri subjectURI
 	var req updateSubjectRequest
-	bindURI(c, &uri)
-	bindBody(c, &req)
-	// TODO
-	respondNotImplemented(c)
+	if !bindURI(c, &uri) {
+		return
+	}
+	if !bindBody(c, &req) {
+		return
+	}
+	updates, ok := buildSubjectUpdates(c, req)
+	if !ok {
+		return
+	}
+
+	var subject Subject
+	if !getSubject(c, app.db, uri.ID, &subject) {
+		return
+	}
+	if !applySubjectUpdates(c, app.db, &subject, updates) {
+		return
+	}
+
+	c.JSON(http.StatusOK, subject)
 }
 
 func (app *App) handleDeleteSubject(c *gin.Context) {
 	var uri subjectURI
-	bindURI(c, &uri)
-	// TODO
-	respondNotImplemented(c)
+	if !bindURI(c, &uri) {
+		return
+	}
+
+	var subject Subject
+	if !getSubject(c, app.db, uri.ID, &subject) {
+		return
+	}
+	if !applySubjectDelete(c, app.db, &subject) {
+		return
+	}
+
+	c.Status(http.StatusNoContent)
 }
 
 func (app *App) handleGetSubjectPdf(c *gin.Context) {
 	var uri subjectURI
-	bindURI(c, &uri)
+	if !bindURI(c, &uri) {
+		return
+	}
 	// TODO
 	respondNotImplemented(c)
 }
@@ -91,15 +134,21 @@ func (app *App) handleGetSubjectPdf(c *gin.Context) {
 func (app *App) handleUploadSubjectPdf(c *gin.Context) {
 	var uri subjectURI
 	var req uploadPdfRequest
-	bindURI(c, &uri)
-	bindBody(c, &req)
+	if !bindURI(c, &uri) {
+		return
+	}
+	if !bindBody(c, &req) {
+		return
+	}
 	// TODO
 	respondNotImplemented(c)
 }
 
 func (app *App) handleDeleteSubjectPdf(c *gin.Context) {
 	var uri subjectURI
-	bindURI(c, &uri)
+	if !bindURI(c, &uri) {
+		return
+	}
 	// TODO
 	respondNotImplemented(c)
 }
