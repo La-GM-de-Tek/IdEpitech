@@ -20,6 +20,13 @@ const STORAGE_KEY = "manta-code-";
 const TIME_TICK_SECONDS = 30;
 const OFFER_DELAY_MS = 900;
 
+const LANGUAGE_HOOKS = {
+  html: useHtmlLanguage,
+  python: usePythonLanguage,
+  c: useCLanguage,
+};
+const useNoLanguage = () => ({});
+
 const appendCode = (code, extra) => `${code.trimEnd()}\n\n\n${extra}`;
 
 function buildHtmlDocument({ html, css, javascript }) {
@@ -115,7 +122,7 @@ export default function Sandbox({ project, onBack, onNext }) {
       STORAGE_KEY + project.id,
       isHtml ? JSON.stringify(files) : files[language],
     );
-  }, [files]);
+  }, [files, isHtml, language, project.id]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -146,19 +153,14 @@ export default function Sandbox({ project, onBack, onNext }) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [onNext, goNext]);
 
-  const getActive = (language) => {
-    if (language == "html")
-      return useHtmlLanguage({ onRequestPanel, project: view });
-    if (language == "python")
-      return usePythonLanguage({ onRequestPanel, project: view, onNext });
-    if (language == "c")
-      return useCLanguage({ onRequestPanel, project: view, onNext });
-    return "";
-  };
-
-  const active = getActive(language);
-
-  const { status, version, execute, renderPanel } = active;
+  // Sandbox is keyed by project id, so the language (and the hook) never
+  // changes for a mounted instance.
+  const useLanguage = LANGUAGE_HOOKS[language] ?? useNoLanguage;
+  const { status, version, execute, renderPanel } = useLanguage({
+    onRequestPanel,
+    project: view,
+    onNext,
+  });
 
   const handleRun = useCallback(() => {
     if (status === "ready" || status === "running") trackRun(project.id);

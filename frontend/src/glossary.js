@@ -334,13 +334,13 @@ Résultat :
 
 ---
 
-## Multiplication (\`\*\`)
+## Multiplication (\`*\`)
 
 \`\`\`py
 a: int = 10
 b: int = 5
 
-print(a \* b)
+print(a * b)
 \`\`\`
 
 Résultat :
@@ -424,12 +424,12 @@ Comme le reste vaut \`0\`, le nombre est pair.
 
 ---
 
-## Puissance (\`\*\*\`)
+## Puissance (\`**\`)
 
-L'opérateur \`\*\*\` permet de calculer une puissance.
+L'opérateur \`**\` permet de calculer une puissance.
 
 \`\`\`py
-print(2 \*\* 3)
+print(2 ** 3)
 \`\`\`
 
 Résultat :

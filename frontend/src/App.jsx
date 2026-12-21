@@ -37,14 +37,22 @@ export default function App() {
               <Subject subject={active.subject} />
             </div>
             <div className="hidden h-full md:block">
-              <Sandbox project={active} onBack={() => navigate("/")} />
+              <Sandbox
+                key={active.id}
+                project={active}
+                onBack={() => navigate("/")}
+              />
             </div>
           </>
         ) : (
           <>
             <MobileBlock onBack={() => navigate("/")} />
             <div className="hidden h-full md:block">
-              <Sandbox project={active} onBack={() => navigate("/")} />
+              <Sandbox
+                key={active.id}
+                project={active}
+                onBack={() => navigate("/")}
+              />
             </div>
           </>
         )
