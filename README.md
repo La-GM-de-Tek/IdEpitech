@@ -50,7 +50,7 @@ Projects are declared in [src/projects.jsx](src/projects.jsx). Adding one is a c
 5. Split a guided project into steps with a `steps` array (see below).
 6. Run `npm run dev`, check your exercise passes with a correct solution **and** fails with a wrong one.
 
-`frontend/src/projects/` is a git submodule pointing to [La-GM-de-Tek/IdEpitech-projects](https://github.com/La-GM-de-Tek/IdEpitech-projects). Clone with `git clone --recurse-submodules`, or run `git submodule update --init` on an existing clone. Project files go through a PR on that repo (see its [CONTRIBUTING.md](https://github.com/La-GM-de-Tek/IdEpitech-projects/blob/main/CONTRIBUTING.md)); the declaration in step 2 and the submodule bump go through a PR here.
+`frontend/src/projects/` is a git submodule pointing to [La-GM-de-Tek/IdEpitech-projects](https://github.com/La-GM-de-Tek/IdEpitech-projects). Clone with `git clone --recurse-submodules`, or run `git submodule update --init` on an existing clone. Project files go through a PR on that repo (see its [CONTRIBUTING.md](https://github.com/La-GM-de-Tek/IdEpitech-projects/blob/main/CONTRIBUTING.md)); the declaration in step 2 goes through a PR here. Docker and the CI always build with the latest `main` of that repo, so Docker needs no submodule.
 
 ### Split a subject into steps
 
